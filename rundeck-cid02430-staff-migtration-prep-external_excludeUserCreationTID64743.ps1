@@ -1,4 +1,4 @@
-$mnspver = "0.0.184.10"
+$mnspver = "0.0.184.11"
 
 Write-Host $(Get-Date)
 Write-Host "MNSP Version" $mnspver
@@ -28,7 +28,7 @@ $GoogleSourceSvcAccount = ("$GoogleServiceAccountPrefix" + "$GoogleWorkSpaceSour
 Write-Host "Google Source Service Account: $GoogleSourceSvcAccount"
 Write-Host "Setting workspace source: $GoogleWorkSpaceSource"
 Invoke-Expression "$GamDir\gam.exe select $GoogleWorkSpaceSource save" # swap/set google workspace
-Invoke-Expression "$GamDir\gam.exe" #get current google workspace
+#Invoke-Expression "$GamDir\gam.exe" #get current google workspace
 
 <#
 #create $GoogleWorkspaceSourceSysadminGroupFQDN security group...
@@ -68,7 +68,7 @@ Write-Host "Google Destination Service Account: $GoogleSvcAccount"
 
 Write-Host "Setting workspace Destination: $GoogleWorkSpaceDestination"
 Invoke-Expression "$GamDir\gam.exe select $GoogleWorkSpaceDestination save" # swap/set google workspace
-Invoke-Expression "$GamDir\gam.exe"
+#Invoke-Expression "$GamDir\gam.exe"
 start-sleep 3
 DashedLine
 
@@ -97,7 +97,7 @@ Write-Host "CSV header: $GoogleGroupsHeader"
 $GroupNameSearchString = $($GoogleGroupsHeader[0].substring(0,11)) #first element of array, first 11 chars - TODO - better logic - also do not include names containing "security Group #"
 Write-Host "Group Search String: $GroupNameSearchString"
 
-<# comment/uncomment to create groups
+#<# comment/uncomment to create groups
 
 # Group creation...
 Invoke-Expression "$GamDir\gam.exe print groups query ""email:$GroupNameSearchString*"" > $tempcsv8" #check if group already exists...
@@ -253,7 +253,7 @@ $GoogleSourceSvcAccount = ("$GoogleServiceAccountPrefix" + "$GoogleWorkSpaceSour
 Write-Host "Google Source Service Account: $GoogleSourceSvcAccount"
 Write-Host "Setting workspace source: $GoogleWorkSpaceSource"
 Invoke-Expression "$GamDir\gam.exe select $GoogleWorkSpaceSource save" # swap/set google workspace
-Invoke-Expression "$GamDir\gam.exe"
+#Invoke-Expression "$GamDir\gam.exe"
 DashedLine
 
 foreach ($user in $VerifiedUserData) {
@@ -281,7 +281,7 @@ foreach ($user in $VerifiedUserData) {
     Write-Host "$GamDir\gam.exe calendar $LegacyUserMail add acls reader $ReplacementUserMail sendnotifications false"
     #>
 
-    #<# #(un)comment to (not)create shared drive(s)
+    <# #(un)comment to (not)create shared drive(s)
     #create/manage shared drives...
         Write-Host "shared drive creation (Legacy Source to Destination user)..."
         $TeamDriveName = "Migration $LegacyUserMail $(Get-Date)"
@@ -312,10 +312,11 @@ foreach ($user in $VerifiedUserData) {
         Invoke-expression "$GamDir\gam.exe add drivefileacl $LegacyUserTeamDriveID user $ReplacementUserMail role organizer" #CID00#### dry run
         
     #>
+     <# #(un)comment to (not)report shared drive(s)
     Write-Host "report current shared drive folder associations for: $LegacyUserMail ..."
     Invoke-expression "$GamDir\gam.exe user $legacyUserMail print teamdrives todrive tdparent id:$GfolderReportsID tdnobrowser tdtitle '$LegacyUserMail shared drives summary as of $(get-date)'" #CID00#### dry run
     Write-Host "$GamDir\gam.exe user $legacyUserMail print teamdrives todrive tdparent id:$GfolderReportsID tdnobrowser tdtitle '$LegacyUserMail shared drives summary as of $(get-date)'"
-
+    #>
     DashedLine
 
 }
@@ -326,7 +327,7 @@ $GoogleSvcAccount = $GoogleWorkspaceMNSPsvcAccount
 Write-Host "Google Destination Service Account: $GoogleSvcAccount"
 Write-Host "Setting workspace Destination: $GoogleWorkSpaceDestination"
 Invoke-Expression "$GamDir\gam.exe select $GoogleWorkSpaceDestination save" # swap/set google workspace
-Invoke-Expression "$GamDir\gam.exe"
+#Invoke-Expression "$GamDir\gam.exe"
 start-sleep 3
 DashedLine
 
