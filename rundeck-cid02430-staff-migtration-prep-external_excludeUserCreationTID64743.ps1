@@ -1,4 +1,4 @@
-$mnspver = "0.0.184.9"
+$mnspver = "0.0.184.10"
 
 Write-Host $(Get-Date)
 Write-Host "MNSP Version" $mnspver
@@ -30,12 +30,13 @@ Write-Host "Setting workspace source: $GoogleWorkSpaceSource"
 Invoke-Expression "$GamDir\gam.exe select $GoogleWorkSpaceSource save" # swap/set google workspace
 Invoke-Expression "$GamDir\gam.exe" #get current google workspace
 
+<#
 #create $GoogleWorkspaceSourceSysadminGroupFQDN security group...
 Write-Host "Creating local sysadmins security group: $GoogleWorkspaceSourceSysadminGroupFQDN"
 Invoke-expression "$GamDir\gam.exe create group $GoogleWorkspaceSourceSysadminGroupFQDN" # create group
 Start-Sleep 2
 Invoke-Expression "$GamDir\gam.exe update cigroup $GoogleWorkspaceSourceSysadminGroupFQDN makesecuritygroup" # set group label/type to security
-
+#>
 <# #CID004654 - user creation not needed
 #create source users calendar info gsheet
 Write-Host "Source users current calendar info..."
