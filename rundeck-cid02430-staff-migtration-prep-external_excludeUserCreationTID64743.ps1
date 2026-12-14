@@ -1,4 +1,4 @@
-$mnspver = "0.0.184.11"
+$mnspver = "0.0.184.12"
 
 Write-Host $(Get-Date)
 Write-Host "MNSP Version" $mnspver
@@ -97,7 +97,7 @@ Write-Host "CSV header: $GoogleGroupsHeader"
 $GroupNameSearchString = $($GoogleGroupsHeader[0].substring(0,11)) #first element of array, first 11 chars - TODO - better logic - also do not include names containing "security Group #"
 Write-Host "Group Search String: $GroupNameSearchString"
 
-#<# comment/uncomment to create groups
+<# comment/uncomment to create groups
 
 # Group creation...
 Invoke-Expression "$GamDir\gam.exe print groups query ""email:$GroupNameSearchString*"" > $tempcsv8" #check if group already exists...
@@ -360,7 +360,7 @@ foreach ($user in $VerifiedUserData) {
 }
 
 #comment/uncoment to populate google groups using generated .lst files
-<#
+#<#
     Write-Host "Add members to security groups ..."
         if (test-path $DataDir\*.lst) { remove-item $DataDir\*.lst -force -verbose } #force delete any .lst files if exist...
 
