@@ -1,4 +1,4 @@
-$mnspver = "0.0.184.8"
+$mnspver = "0.0.184.9"
 
 Write-Host $(Get-Date)
 Write-Host "MNSP Version" $mnspver
@@ -96,7 +96,8 @@ Write-Host "CSV header: $GoogleGroupsHeader"
 $GroupNameSearchString = $($GoogleGroupsHeader[0].substring(0,11)) #first element of array, first 11 chars - TODO - better logic - also do not include names containing "security Group #"
 Write-Host "Group Search String: $GroupNameSearchString"
 
-<#
+<# comment/uncomment to create groups
+
 # Group creation...
 Invoke-Expression "$GamDir\gam.exe print groups query ""email:$GroupNameSearchString*"" > $tempcsv8" #check if group already exists...
 $GroupexistCheck = import-csv -Path $tempcsv8 #check if group already exists...
@@ -256,11 +257,11 @@ DashedLine
 
 foreach ($user in $VerifiedUserData) {
     DashedLine
-    $LegacyUserMail = $user."Existing Email Address" #current mail address
-    $HRid = $user."Staff full name" # HR id
-    $FirstName = $user."Staff first name" #prefered firstname
-    $LastName = $user."Staff Surname"
-    $ReplacementUserMail = $user."new email"
+    $LegacyUserMail = $user."Legacy GWS address" #current mail address
+    $HRid = $user."Person Reference" # HR id
+    $FirstName = $user."Firstname" #prefered firstname
+    $LastName = $user."Surname"
+    $ReplacementUserMail = $user."MNSP Email address"
 
     #if ( $RunDeckDev -eq "true" ) { $ReplacementUserMail = $RundeckDevMail } #script dev check...
     
@@ -330,11 +331,11 @@ DashedLine
 
 foreach ($user in $VerifiedUserData) {
     DashedLine
-    $LegacyUserMail = $user."Existing Email Address" #current mail address
-    $HRid = $user."Staff full name" # HR id
-    $FirstName = $user."Staff first name" #prefered firstname
-    $LastName = $user."Staff Surname"
-    $ReplacementUserMail = $user."new email"
+    $LegacyUserMail = $user."Existing GWS Address" #current mail address
+    $HRid = $user."Person Reference" # HR id
+    $FirstName = $user."Firstname" #prefered firstname
+    $LastName = $user."Surname"
+    $ReplacementUserMail = $user."MNSP Email address"
 
     #if ( $RunDeckDev -eq "true" ) { $ReplacementUserMail = $RundeckDevMail } #script dev check...
     
@@ -348,12 +349,16 @@ foreach ($user in $VerifiedUserData) {
     Invoke-Expression "$GamDir\gam.exe user $ReplacementUserMail add calendar $LegacyUserMail selected true" #CID00#### dry run
     #>
     
+    <#
     start-sleep 3 #update HRID
     Write-Host "update Replacement account HR ID..."
     Write-Host "$GamDir\gam.exe update user $ReplacementUserMail $GoogleCustomAttribute01 $HRid"
     Invoke-Expression "$GamDir\gam.exe update user $ReplacementUserMail $GoogleCustomAttribute01 $HRid" #CID00#### dry run #set HR ID - 
+    #>
 }
 
+#comment/uncoment to populate google groups using generated .lst files
+<#
     Write-Host "Add members to security groups ..."
         if (test-path $DataDir\*.lst) { remove-item $DataDir\*.lst -force -verbose } #force delete any .lst files if exist...
 
@@ -395,7 +400,7 @@ Write-Host "Add members to mail dist groups ..."
         Write-Host "$GamDir\gam.exe update group $GoogleGroupFQDN add members file $DataDir\$member.lst"
 
     }
-
+#>
 
 <#
     <# #Not using security groups as of Nov 2025
