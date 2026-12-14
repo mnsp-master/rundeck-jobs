@@ -1,4 +1,4 @@
-$mnspver = "0.0.184.12"
+$mnspver = "0.0.184.13"
 
 Write-Host $(Get-Date)
 Write-Host "MNSP Version" $mnspver
@@ -271,9 +271,11 @@ foreach ($user in $VerifiedUserData) {
     Write-Host "Firstname: $FirstName"
     Write-Host "Lastname: $LastName"
 
+    <#
     Write-Host "update legacy accounts..."
     Invoke-Expression "$GamDir\gam.exe update user $LegacyUserMail $GoogleCustomAttribute01 $HRid" #CID00#### dry run #set HR ID - Confirm if this can be replicated to helpdesk user objects
     Write-Host "$GamDir\gam.exe update user $LegacyUserMail $GoogleCustomAttribute01 $HRid"
+    #>
 
     <# #CID004654 - user creation not needed
     Write-Host "send current calendar invite: $LegacyUserMail add acls reader $ReplacementUserMail ..."
