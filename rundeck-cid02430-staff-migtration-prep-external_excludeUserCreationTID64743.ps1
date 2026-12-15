@@ -1,4 +1,4 @@
-$mnspver = "0.0.184.13"
+$mnspver = "0.0.184.14"
 
 Write-Host $(Get-Date)
 Write-Host "MNSP Version" $mnspver
@@ -72,6 +72,9 @@ Invoke-Expression "$GamDir\gam.exe select $GoogleWorkSpaceDestination save" # sw
 start-sleep 3
 DashedLine
 
+<# comment/uncomment to create groups
+
+
 #create user info destination gsheet
 $UserInfoGsheetID = $(Invoke-Expression "$GamDir\gam.exe user $GoogleSvcAccount create drivefile drivefilename '$GoogleWorkspaceDestinationMailDomain User Info' mimetype gsheet parentid $GfolderReportsID returnidonly")
 
@@ -96,8 +99,6 @@ $GoogleGroupsHeader = $($GoogleGroups | Get-Member -MemberType NoteProperty | Se
 Write-Host "CSV header: $GoogleGroupsHeader"
 $GroupNameSearchString = $($GoogleGroupsHeader[0].substring(0,11)) #first element of array, first 11 chars - TODO - better logic - also do not include names containing "security Group #"
 Write-Host "Group Search String: $GroupNameSearchString"
-
-<# comment/uncomment to create groups
 
 # Group creation...
 Invoke-Expression "$GamDir\gam.exe print groups query ""email:$GroupNameSearchString*"" > $tempcsv8" #check if group already exists...
@@ -283,7 +284,7 @@ foreach ($user in $VerifiedUserData) {
     Write-Host "$GamDir\gam.exe calendar $LegacyUserMail add acls reader $ReplacementUserMail sendnotifications false"
     #>
 
-    <# #(un)comment to (not)create shared drive(s)
+    #<# #(un)comment to (not)create shared drive(s) (MY Drive transfer to MNSP)
     #create/manage shared drives...
         Write-Host "shared drive creation (Legacy Source to Destination user)..."
         $TeamDriveName = "Migration $LegacyUserMail $(Get-Date)"
@@ -362,7 +363,7 @@ foreach ($user in $VerifiedUserData) {
 }
 
 #comment/uncoment to populate google groups using generated .lst files
-#<#
+<#
     Write-Host "Add members to security groups ..."
         if (test-path $DataDir\*.lst) { remove-item $DataDir\*.lst -force -verbose } #force delete any .lst files if exist...
 
