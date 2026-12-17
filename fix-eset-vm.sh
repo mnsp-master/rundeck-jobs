@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-#MNSPVER = 1.0.3
+#mnspver: 1.0.4
 
 set -euo pipefail
 
@@ -156,7 +156,7 @@ NIC_ID="$(jq -r '(.networkProfile.networkInterfaces[] | select(.primary == true)
 DISK_JSON="$(az disk show --ids "$OS_DISK_ID" -o json)"
 OS_DISK_SKU="$(jq -r '.sku.name // "Premium_LRS"' <<< "$DISK_JSON")"
 OS_DISK_GEN="$(jq -r '.hyperVGeneration // "Unknown"' <<< "$DISK_JSON")"
-OS_DISK_SIZE_GB="$(jq -r '.diskSizeGb // "Unknown"' <<< "$DISK_JSON")"
+OS_DISK_SIZE_GB="$(jq -r '.diskSizeGB // .diskSizeGb // "Unknown"' <<< "$DISK_JSON")"
 
 NIC_JSON="$(az network nic show --ids "$NIC_ID" -o json)"
 NIC_RG="$(jq -r '.resourceGroup' <<< "$NIC_JSON")"
@@ -204,8 +204,13 @@ if az sig show --resource-group "$GALLERY_RG" --gallery-name "$GALLERY_NAME" >/d
 fi
 
 IMAGE_DEF_EXISTS="No"
-if [[ "$GALLERY_EXISTS" == "Yes" ]] && az sig image-definition show --resource-group "$GALLERY_RG" --gallery-name "$GALLERY_NAME" --gallery-image-definition "$IMAGE_DEF_NAME" >/dev/null 2>&1; then
-  IMAGE_DEF_EXISTS="Yes"
+IMAGE_DEF_SEC_TYPE=""
+if [[ "$GALLERY_EXISTS" == "Yes" ]]; then
+  IMAGE_DEF_JSON="$(az sig image-definition show --resource-group "$GALLERY_RG" --gallery-name "$GALLERY_NAME" --gallery-image-definition "$IMAGE_DEF_NAME" -o json 2>/dev/null || true)"
+  if [[ -n "$IMAGE_DEF_JSON" ]]; then
+    IMAGE_DEF_EXISTS="Yes"
+    IMAGE_DEF_SEC_TYPE="$(jq -r '(.features // [] | map(select(.name == "SecurityType")) | .[0].value) // "Standard"' <<< "$IMAGE_DEF_JSON")"
+  fi
 fi
 
 IMAGE_VER_EXISTS="No"
@@ -231,7 +236,7 @@ Cert File      : ${CERT_PATH} -> ${CERT_STATUS}
 Cert Subject   : ${CERT_SUBJECT}
 Temp Snapshot  : ${PLANNED_SNAP_NAME}
 Temp Storage   : ${PLANNED_SA_NAME} (container: vhds, blob: ${VHD_BLOB_NAME})
-Gallery Image  : ${GALLERY_RG}/${GALLERY_NAME}/${IMAGE_DEF_NAME}/${IMAGE_VER} (gallery=${GALLERY_EXISTS}, def=${IMAGE_DEF_EXISTS}, ver=${IMAGE_VER_EXISTS})
+Gallery Image  : ${GALLERY_RG}/${GALLERY_NAME}/${IMAGE_DEF_NAME}/${IMAGE_VER} (gallery=${GALLERY_EXISTS}, def=${IMAGE_DEF_EXISTS}${IMAGE_DEF_SEC_TYPE:+[${IMAGE_DEF_SEC_TYPE}]}, ver=${IMAGE_VER_EXISTS})
 --------------------------------------------------------------------------------
 EOF
 
@@ -245,13 +250,25 @@ if [[ "$SOURCE_SEC_TYPE" == "TrustedLaunch" ]]; then
   warn "Source VM already reports securityType=TrustedLaunch."
 fi
 
+IMAGE_DEF_SEC_OK="Yes"
+if [[ "$IMAGE_DEF_EXISTS" == "Yes" ]]; then
+  case "$IMAGE_DEF_SEC_TYPE" in
+    TrustedLaunchSupported|ConfidentialVmSupported|TrustedLaunchAndConfidentialVmSupported)
+      IMAGE_DEF_SEC_OK="Yes"
+      ;;
+    *)
+      IMAGE_DEF_SEC_OK="No"
+      ;;
+  esac
+fi
+
 if [[ "$DRY_RUN" == "true" ]]; then
   cat <<EOF
 
 [DRY RUN] Planned actions:
   1. Snapshot OS disk '${OS_DISK_ID}' -> '${PLANNED_SNAP_NAME}' in '${VM_RG}' (${LOCATION}).
   2. Create temp Standard_LRS storage account '${PLANNED_SA_NAME}' + container 'vhds', grant read SAS on '${PLANNED_SNAP_NAME}', copy raw VHD '${VHD_BLOB_NAME}', wait for completion, and revoke SAS.
-  3. Ensure Compute Gallery '${GALLERY_NAME}' exists in '${GALLERY_RG}' and ensure Specialized V2 TrustedLaunch Linux image definition '${IMAGE_DEF_NAME}' exists.
+  3. Ensure Compute Gallery '${GALLERY_NAME}' exists in '${GALLERY_RG}' and ensure Specialized V2 TrustedLaunchSupported Linux image definition '${IMAGE_DEF_NAME}' exists.
   4. PUT image version '${IMAGE_VER}' via 'az rest' (api-version ${API_VERSION}) with MicrosoftUefiCertificateAuthorityTemplate + base64 '${CERT_PATH}' in UEFI db.
   5. Deallocate '${SOURCE_VM}' in '${VM_RG}', detach public IP (${PUBLIC_IP_ID:-none}), and release private IP '${PRIVATE_IP}' from NIC '${NIC_RG}/${NIC_NAME}'.
   6. Deploy '${NEW_VM}' in '${VM_RG}' (${VM_SIZE}, TrustedLaunch, Secure Boot + vTPM, --specialized) on subnet '${SUBNET_ID}' with private IP '${PRIVATE_IP}', public IP '${PUBLIC_IP_ID:-<none>}', and NSG '${NSG_ID:-<none>}'.
@@ -260,13 +277,15 @@ if [[ "$DRY_RUN" == "true" ]]; then
 [DRY RUN] Complete. No changes were made.
 EOF
   [[ "$TARGET_VM_EXISTS" == "Yes" ]] && warn "Target VM '${NEW_VM}' already exists in '${VM_RG}' (live run would abort)."
+  [[ "$IMAGE_DEF_SEC_OK" == "No" ]] && warn "Existing image definition '${IMAGE_DEF_NAME}' has SecurityType='${IMAGE_DEF_SEC_TYPE}', which does not support UefiSettings (live run would abort; delete it first)."
   [[ "$IMAGE_VER_EXISTS" == "Yes" ]] && warn "Image version '${IMAGE_DEF_NAME}/${IMAGE_VER}' already exists (live run would abort)."
   exit 0
 fi
 
 # Live-run guards
 [[ "$TARGET_VM_EXISTS" == "No" ]] || die "Target VM '${NEW_VM}' already exists in '${VM_RG}'. Aborting."
-[[ "$IMAGE_VER_EXISTS" == "No" ]] || die "Image version '${IMAGE_DEF_NAME}/${IMAGE_VER}' already exists in '${GALLERY_NAME}'. Remove it or clean up before re-running."
+[[ "$IMAGE_DEF_SEC_OK" == "Yes" ]] || die "Existing image definition '${IMAGE_DEF_NAME}' has SecurityType='${IMAGE_DEF_SEC_TYPE}', which does not support UefiSettings. Delete it with 'az sig image-definition delete -g ${GALLERY_RG} -r ${GALLERY_NAME} -i ${IMAGE_DEF_NAME}' and re-run."
+[[ "$IMAGE_VER_EXISTS" == "No" ]] || die "Image version '${IMAGE_DEF_NAME}/${IMAGE_VER}' already exists in '${GALLERY_NAME}'. Remove it before re-running."
 
 if [[ "$AUTO_YES" != "true" ]]; then
   read -r -p "Continue? This will deallocate '${SOURCE_VM}' to transfer its IPs to '${NEW_VM}'. (y/N): " CONFIRM
@@ -366,7 +385,7 @@ VHD_URI="$(az storage blob url \
   --name "$VHD_BLOB_NAME" \
   -o tsv)"
 
-# 3. Ensure Compute Gallery exists in GALLERY_RG and create Specialized V2 TrustedLaunch Linux image definition
+# 3. Ensure Compute Gallery exists in GALLERY_RG and create Specialized V2 TrustedLaunchSupported Linux image definition
 if [[ "$GALLERY_EXISTS" == "No" ]]; then
   log "[3/7] Creating Compute Gallery '${GALLERY_NAME}' in '${GALLERY_RG}'..."
   az sig create \
@@ -379,7 +398,7 @@ else
 fi
 
 if [[ "$IMAGE_DEF_EXISTS" == "No" ]]; then
-  log "[3/7] Creating Specialized V2 TrustedLaunch Linux image definition '${IMAGE_DEF_NAME}'..."
+  log "[3/7] Creating Specialized V2 TrustedLaunchSupported Linux image definition '${IMAGE_DEF_NAME}'..."
   az sig image-definition create \
     --resource-group "$GALLERY_RG" \
     --gallery-name "$GALLERY_NAME" \
@@ -390,11 +409,11 @@ if [[ "$IMAGE_DEF_EXISTS" == "No" ]]; then
     --os-type Linux \
     --os-state Specialized \
     --hyper-v-generation V2 \
-    --features "SecurityType=TrustedLaunch" \
+    --features "SecurityType=TrustedLaunchSupported" \
     --location "$LOCATION" \
     --output none
 else
-  log "[3/7] Image definition '${IMAGE_DEF_NAME}' already exists."
+  log "[3/7] Image definition '${IMAGE_DEF_NAME}' already exists (SecurityType=${IMAGE_DEF_SEC_TYPE})."
 fi
 
 # 4. Build image version 1.0.0 with custom ESET UEFI signature via az rest
