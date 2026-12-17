@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-#mnspver: 1.0.5
+#mnspver: 1.0.6
 
 set -euo pipefail
 
@@ -614,4 +614,4 @@ az storage account delete --resource-group "$VM_RG" --name "$SA_NAME" --yes --ou
 SA_NAME=""
 
 log "DONE! '${NEW_VM}' is running with Trusted Launch + Secure Boot + ESET UEFI db signature."
-log "Reminder: SSH in to verify 'mokutil --sb-state', 'mokutil --db | grep -i -C 5 "Custom MOK\|ESET"', 'sudo systemctl status efs', and update hostname if needed."
+log "Reminder: SSH in to verify 'mokutil --sb-state', 'mokutil --db | grep -i -C 5 "Custom MOK\|ESET"', 'sudo systemctl status efs', 'lsmod | grep eset' and update hostname if needed."
