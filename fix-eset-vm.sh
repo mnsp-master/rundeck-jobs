@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-#MNSPVER = 1.0.2
+#MNSPVER = 1.0.3
 set -euo pipefail
 
 # --- Configuration (adjust if needed) ---
@@ -146,7 +146,7 @@ while true; do
   PROG=$(az storage blob show --account-name "$SA_NAME" -c "vhds" -n "${SOURCE_VM}.vhd" --query "properties.copy.progress" -o tsv --auth-mode key)
   echo "    Copy status: $STATUS ($PROG)"
   [[ "$STATUS" == "success" ]] && break
-  if [[ "$STATUS" == "failed" \vert{}\vert{} "$STATUS" == "aborted" ]]; then
+  if [[ "$STATUS" == "failed" || "$STATUS" == "aborted" ]]; then
     echo "ERROR: Blob copy $STATUS"
     exit 1
   fi
